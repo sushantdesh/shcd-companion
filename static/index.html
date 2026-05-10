@@ -1,0 +1,1250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Sherlock Holmes Consulting Detective — Companion</title>
+<link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,600;1,400&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --parchment: #f5f0e1;
+    --panel: #e8e0d0;
+    --panel-darker: #ddd2bd;
+    --ink: #2c2c2c;
+    --muted: #6b6457;
+    --gold: #c9a035;
+    --gold-glow: rgba(201, 160, 53, 0.45);
+    --green: #4a7c4f;
+    --red: #a14242;
+    --border: #b8ad95;
+    --shadow: 0 1px 3px rgba(0,0,0,0.08);
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; height: 100%; }
+  body {
+    font-family: "Lora", Georgia, serif;
+    color: var(--ink);
+    background: var(--panel-darker);
+    overflow: hidden;
+  }
+
+  header {
+    background: #2c2c2c;
+    color: var(--parchment);
+    padding: 10px 18px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 3px solid var(--gold);
+    z-index: 5;
+  }
+  header h1 {
+    margin: 0;
+    font-family: "Playfair Display", serif;
+    font-size: 18px;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+  }
+  header h1 .case-meta { color: var(--gold); }
+  header .case-picker select {
+    background: #3a3a3a;
+    color: var(--parchment);
+    border: 1px solid #555;
+    padding: 6px 10px;
+    font-family: inherit;
+    font-size: 13px;
+    border-radius: 3px;
+  }
+
+  .layout {
+    display: grid;
+    grid-template-columns: 280px 1fr 340px;
+    height: calc(100vh - 50px);
+    gap: 0;
+  }
+
+  .panel {
+    background: var(--panel);
+    overflow-y: auto;
+    border-right: 1px solid var(--border);
+  }
+  .panel.center {
+    background: var(--parchment);
+  }
+  .panel.right { border-right: none; border-left: 1px solid var(--border); }
+
+  .panel h2 {
+    font-family: "Playfair Display", serif;
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    color: var(--muted);
+    margin: 18px 18px 8px;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 6px;
+  }
+
+  /* --- Left panel --- */
+  .nav-form { padding: 0 18px; }
+  .nav-form label {
+    display: block;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--muted);
+    margin: 8px 0 4px;
+  }
+  .nav-form select, .nav-form input {
+    width: 100%;
+    padding: 8px 10px;
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    background: #fdfaf0;
+    font-family: inherit;
+    font-size: 15px;
+    color: var(--ink);
+  }
+  .nav-form .row {
+    display: flex;
+    gap: 8px;
+  }
+  .nav-form .row > div { flex: 1; }
+  .btn {
+    width: 100%;
+    padding: 10px;
+    border: none;
+    border-radius: 3px;
+    background: var(--ink);
+    color: var(--parchment);
+    font-family: "Playfair Display", serif;
+    font-size: 14px;
+    letter-spacing: 1px;
+    cursor: pointer;
+    margin-top: 12px;
+    transition: background 0.15s;
+  }
+  .btn:hover:not(:disabled) { background: #444; }
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  .btn.secondary {
+    background: transparent;
+    color: var(--ink);
+    border: 1px solid var(--border);
+  }
+  .btn.secondary:hover:not(:disabled) { background: rgba(0,0,0,0.05); }
+  .btn.danger { background: var(--red); }
+
+  .status-line {
+    margin: 10px 18px 0;
+    font-size: 13px;
+    min-height: 18px;
+  }
+  .status-line.found { color: var(--green); }
+  .status-line.notfound { color: var(--red); }
+
+  .letters-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 6px;
+    padding: 0 18px;
+  }
+  .letter-btn {
+    width: 100%;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    border: 2px solid #888;
+    background: transparent;
+    color: var(--muted);
+    font-family: "Playfair Display", serif;
+    font-weight: 700;
+    font-size: 16px;
+    cursor: pointer;
+    transition: all 0.18s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .letter-btn.on {
+    background: var(--gold);
+    color: #fff;
+    border-color: var(--gold);
+    box-shadow: 0 0 10px var(--gold-glow);
+  }
+  .letter-btn.pulse {
+    animation: pulse 0.8s ease-out 2;
+  }
+  @keyframes pulse {
+    0% { transform: scale(1); box-shadow: 0 0 0 var(--gold-glow); }
+    50% { transform: scale(1.15); box-shadow: 0 0 20px var(--gold-glow); }
+    100% { transform: scale(1); box-shadow: 0 0 10px var(--gold-glow); }
+  }
+
+  .lead-counter {
+    padding: 12px 18px;
+    font-size: 14px;
+    color: var(--ink);
+  }
+  .lead-counter strong {
+    font-family: "Playfair Display", serif;
+    font-size: 22px;
+    display: block;
+    margin-bottom: 2px;
+  }
+
+  .controls { padding: 0 18px 24px; }
+  .audio-controls {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+  .audio-btn {
+    flex: 1;
+    padding: 10px 6px;
+    background: var(--ink);
+    color: var(--parchment);
+    border: none;
+    border-radius: 3px;
+    font-size: 18px;
+    cursor: pointer;
+    transition: background 0.15s, transform 0.1s;
+  }
+  .audio-btn:hover:not(:disabled) { background: #444; }
+  .audio-btn:active:not(:disabled) { transform: scale(0.97); }
+  .audio-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .audio-btn.danger { background: var(--red); }
+  .audio-btn.danger:hover:not(:disabled) { background: #b94f4f; }
+  .audio-btn.paused { background: var(--gold); color: #1a1a1a; }
+
+  /* --- Center panel --- */
+  .center-inner {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 32px 36px 60px;
+  }
+  .location-badge {
+    font-family: "Playfair Display", serif;
+    font-size: 32px;
+    font-weight: 700;
+    margin: 0 0 6px;
+    color: var(--ink);
+  }
+  .location-rule {
+    border: none;
+    border-top: 2px solid var(--ink);
+    margin: 0 0 24px;
+  }
+  .empty-state {
+    text-align: center;
+    color: var(--muted);
+    margin-top: 80px;
+    font-style: italic;
+  }
+  .empty-state h2 {
+    font-family: "Playfair Display", serif;
+    font-style: normal;
+    color: var(--muted);
+    border: none;
+    margin: 0 0 8px;
+  }
+
+  .seg {
+    margin: 0 0 16px;
+    line-height: 1.65;
+    opacity: 0;
+    transform: translateY(4px);
+    animation: fadeIn 0.35s ease-out forwards;
+  }
+  @keyframes fadeIn {
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .seg.dealer {
+    color: var(--muted);
+    font-style: italic;
+    font-size: 15px;
+    padding-left: 28px;
+    position: relative;
+  }
+  .seg.dealer::before {
+    content: "GM";
+    position: absolute;
+    left: 0;
+    top: 1px;
+    font-size: 10px;
+    font-weight: 700;
+    font-style: normal;
+    background: var(--muted);
+    color: var(--parchment);
+    padding: 2px 5px;
+    border-radius: 3px;
+    letter-spacing: 1px;
+  }
+  .seg.narrator {
+    color: var(--ink);
+    font-size: 17px;
+    font-weight: 400;
+  }
+  .seg.fallback {
+    color: #555;
+    font-style: italic;
+    border-left: 3px solid var(--border);
+    padding-left: 14px;
+  }
+  .seg.artifact {
+    font-family: "Courier New", monospace;
+    background: #ede4cd;
+    padding: 14px 18px;
+    border: 1px dashed var(--border);
+    border-radius: 3px;
+    transform: rotate(-0.3deg);
+    margin: 18px 0;
+    font-size: 14px;
+    line-height: 1.55;
+    box-shadow: var(--shadow);
+  }
+
+  .confirm-card {
+    margin: 24px 0;
+    padding: 18px 20px;
+    background: #fff8e8;
+    border: 2px solid var(--gold);
+    border-radius: 4px;
+    box-shadow: 0 2px 8px rgba(201, 160, 53, 0.25);
+  }
+  .confirm-card .question {
+    font-style: italic;
+    color: var(--ink);
+    margin: 0 0 14px;
+    font-size: 15px;
+  }
+  .confirm-card .question::before {
+    content: "🎭 ";
+  }
+  .confirm-card .buttons {
+    display: flex;
+    gap: 12px;
+    justify-content: center;
+  }
+  .confirm-btn {
+    min-width: 110px;
+    padding: 12px 20px;
+    font-family: "Playfair Display", serif;
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: 1px;
+    border: 2px solid;
+    border-radius: 3px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .confirm-btn.yes { background: #e8f1e3; color: var(--green); border-color: var(--green); }
+  .confirm-btn.yes:hover { background: var(--green); color: #fff; }
+  .confirm-btn.no { background: #f1f1f1; color: var(--muted); border-color: var(--border); }
+  .confirm-btn.no:hover { background: var(--muted); color: #fff; }
+
+  /* --- Right panel: history --- */
+  .area-group { padding: 0 18px 8px; }
+  .area-header {
+    font-family: "Playfair Display", serif;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--ink);
+    cursor: pointer;
+    padding: 8px 4px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    user-select: none;
+    border-bottom: 1px dotted var(--border);
+  }
+  .area-header.empty { color: var(--muted); cursor: default; }
+  .area-header .caret { font-size: 10px; transition: transform 0.18s; }
+  .area-header.open .caret { transform: rotate(90deg); }
+  .area-header .count { font-size: 11px; color: var(--muted); font-weight: 400; }
+
+  .area-leads {
+    display: none;
+    padding: 4px 0 8px;
+  }
+  .area-leads.open { display: block; }
+
+  .lead-card {
+    margin: 6px 0;
+    padding: 8px 10px;
+    background: var(--parchment);
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    cursor: pointer;
+    font-size: 13px;
+  }
+  .lead-card .lead-head {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: 600;
+    font-family: "Playfair Display", serif;
+  }
+  .lead-card.incomplete .lead-head .warn { color: var(--gold); font-weight: 700; }
+  .lead-card .preview {
+    margin-top: 4px;
+    color: var(--muted);
+    font-size: 12px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+  }
+  .lead-card .body { display: none; margin-top: 8px; }
+  .lead-card.open .body { display: block; }
+  .lead-card.open .preview { display: none; }
+  .lead-card .body p {
+    margin: 6px 0;
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--ink);
+  }
+  .lead-card .body .skipped-note {
+    font-style: italic;
+    color: var(--muted);
+    font-size: 12px;
+    padding: 4px 8px;
+    background: #ede4cd;
+    border-left: 2px solid var(--gold);
+    margin: 6px 0;
+  }
+
+  /* --- Toasts --- */
+  .toasts {
+    position: fixed;
+    top: 70px;
+    right: 20px;
+    z-index: 100;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .toast {
+    background: var(--ink);
+    color: var(--parchment);
+    padding: 10px 16px;
+    border-radius: 3px;
+    border-left: 4px solid var(--gold);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.25);
+    font-size: 14px;
+    animation: slideIn 0.25s ease-out, fadeOut 0.4s ease-in 2.6s forwards;
+    max-width: 320px;
+  }
+  @keyframes slideIn {
+    from { transform: translateX(20px); opacity: 0; }
+    to { transform: translateX(0); opacity: 1; }
+  }
+  @keyframes fadeOut {
+    to { opacity: 0; transform: translateX(20px); }
+  }
+
+  /* --- Mobile --- */
+  @media (max-width: 900px) {
+    .layout {
+      grid-template-columns: 1fr;
+      grid-template-rows: auto 1fr auto;
+      height: calc(100vh - 50px);
+    }
+    .panel { max-height: 220px; border-right: none; border-bottom: 1px solid var(--border); }
+    .panel.center { max-height: none; }
+    .panel.right { max-height: 200px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Sherlock Holmes Consulting Detective <span class="case-meta" id="caseMeta">— No case loaded</span></h1>
+  <div class="case-picker">
+    <select id="casePicker">
+      <option value="">Select a case…</option>
+    </select>
+  </div>
+</header>
+
+<div class="layout">
+  <!-- Left: nav, letters, counter, controls -->
+  <aside class="panel left">
+    <h2>Navigation</h2>
+    <div class="nav-form">
+      <div class="row">
+        <div>
+          <label>Area</label>
+          <select id="navArea"></select>
+        </div>
+        <div>
+          <label>Number</label>
+          <select id="navNumber" disabled></select>
+        </div>
+      </div>
+      <button class="btn" id="goBtn" disabled>Go</button>
+    </div>
+    <div class="status-line" id="statusLine"></div>
+
+    <h2>Circled Letters</h2>
+    <div class="letters-grid" id="lettersGrid"></div>
+
+    <h2>Progress</h2>
+    <div class="lead-counter" id="leadCounter">
+      <strong>0</strong>
+      <span>leads followed (0 free)</span>
+    </div>
+
+    <div class="controls">
+      <div class="audio-controls">
+        <button class="audio-btn" id="pauseBtn" title="Pause / Resume">⏸</button>
+        <button class="audio-btn" id="skipBtn" title="Skip current segment">⏭</button>
+        <button class="audio-btn danger" id="stopBtn" title="Stop all audio">⏹</button>
+      </div>
+      <button class="btn secondary" id="undoBtn">Undo Last Lead</button>
+      <button class="btn secondary" id="introBtn">Replay Introduction</button>
+    </div>
+  </aside>
+
+  <!-- Center: current lead -->
+  <main class="panel center">
+    <div class="center-inner" id="centerInner">
+      <div class="empty-state" id="emptyState">
+        <h2>Pick a case to begin</h2>
+        <p>Use the dropdown above to load a parsed case.</p>
+      </div>
+    </div>
+  </main>
+
+  <!-- Right: history -->
+  <aside class="panel right">
+    <h2>History</h2>
+    <div id="historyContainer"></div>
+  </aside>
+</div>
+
+<div class="toasts" id="toasts"></div>
+
+<script>
+// ---------- State ----------
+const state = {
+  case: null,
+  circled: {},       // { letter: bool }
+  leads: [],         // history list
+  currentAudio: null,
+  stopped: false,
+  paused: false,
+  skipRequested: false,
+  playbackId: 0,
+  pendingResolve: null, // for confirmation card promise
+  visitedTexts: {},  // { 'XX YY': { sections: [{section_id, text, kind}], skipped: [letter,...] } }
+  areas: [],
+};
+
+const NARRATOR_VOICE = "narrator";
+const DEALER_VOICE = "dealer";
+
+// ---------- DOM helpers ----------
+const $ = (id) => document.getElementById(id);
+const center = () => $("centerInner");
+const historyEl = () => $("historyContainer");
+
+function toast(msg) {
+  const el = document.createElement("div");
+  el.className = "toast";
+  el.textContent = msg;
+  $("toasts").appendChild(el);
+  setTimeout(() => el.remove(), 3200);
+}
+
+// ---------- Case loading ----------
+async function loadCaseList() {
+  const res = await fetch("/api/cases");
+  const cases = await res.json();
+  const picker = $("casePicker");
+  picker.innerHTML = '<option value="">Select a case…</option>';
+  for (const c of cases) {
+    const opt = document.createElement("option");
+    opt.value = c.folder;
+    opt.textContent = c.case_number
+      ? `Case ${c.case_number}: ${c.case_title || c.folder}`
+      : c.folder;
+    picker.appendChild(opt);
+  }
+}
+
+async function loadCase(folder) {
+  const res = await fetch("/api/load-case", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ folder }),
+  });
+  if (!res.ok) {
+    toast("Failed to load case");
+    return;
+  }
+  const data = await res.json();
+  state.case = data;
+  state.circled = {};
+  for (const l of data.letters) state.circled[l] = false;
+  state.leads = [];
+  state.visitedTexts = {};
+  state.areas = data.areas || [];
+  state.leadsByArea = data.leads_by_area || {};
+
+  $("caseMeta").textContent = data.case_title
+    ? `— Case ${data.case_number}: ${data.case_title}${data.case_date ? ` · ${data.case_date}` : ""}`
+    : "";
+
+  renderLetters();
+  renderHistory();
+  populateAreas();
+  $("goBtn").disabled = false;
+  $("introBtn").disabled = !data.introduction;
+
+  clearCenter();
+  if (data.introduction) {
+    showIntroduction(data.introduction);
+  }
+}
+
+function populateAreas() {
+  const sel = $("navArea");
+  sel.innerHTML = "";
+  const areas = state.areas.length ? state.areas : ["NW", "NE", "SE", "SW", "WC", "EC"];
+  for (const a of areas) {
+    const opt = document.createElement("option");
+    opt.value = a;
+    opt.textContent = a;
+    sel.appendChild(opt);
+  }
+  populateNumbersForArea(sel.value);
+}
+
+function populateNumbersForArea(area) {
+  const sel = $("navNumber");
+  sel.innerHTML = "";
+  const numbers = (state.leadsByArea && state.leadsByArea[area]) || [];
+  if (!numbers.length) {
+    const opt = document.createElement("option");
+    opt.value = "";
+    opt.textContent = "—";
+    sel.appendChild(opt);
+    sel.disabled = true;
+    $("goBtn").disabled = true;
+    return;
+  }
+  for (const n of numbers) {
+    const opt = document.createElement("option");
+    opt.value = String(n);
+    opt.textContent = String(n);
+    sel.appendChild(opt);
+  }
+  sel.disabled = false;
+  $("goBtn").disabled = !state.case;
+}
+
+function showIntroduction(text) {
+  clearCenter();
+  const inner = center();
+  const h = document.createElement("h1");
+  h.className = "location-badge";
+  h.textContent = "Introduction";
+  inner.appendChild(h);
+  inner.appendChild(Object.assign(document.createElement("hr"), { className: "location-rule" }));
+  appendSeg("narrator", text);
+  playSegments([
+    { voice: "narrator", type: "lead_text", text, requires_confirmation: false },
+  ], { suppressTextRender: true });
+}
+
+// ---------- Letters ----------
+function renderLetters() {
+  const grid = $("lettersGrid");
+  grid.innerHTML = "";
+  const letters = state.case ? state.case.letters : [];
+  if (!letters.length) {
+    grid.innerHTML = '<div style="grid-column:1/-1; color:var(--muted); font-size:12px; padding:6px 0;">No letters used in this case yet.</div>';
+    return;
+  }
+  for (const letter of letters) {
+    const btn = document.createElement("button");
+    btn.className = "letter-btn" + (state.circled[letter] ? " on" : "");
+    btn.textContent = letter;
+    btn.dataset.letter = letter;
+    btn.addEventListener("click", () => toggleLetter(letter));
+    grid.appendChild(btn);
+  }
+}
+
+function pulseLetter(letter) {
+  const btn = document.querySelector(`.letter-btn[data-letter="${letter}"]`);
+  if (!btn) return;
+  btn.classList.add("on", "pulse");
+  setTimeout(() => btn.classList.remove("pulse"), 1700);
+}
+
+async function toggleLetter(letter) {
+  const res = await fetch("/api/toggle-letter", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ letter }),
+  });
+  const data = await res.json();
+  state.circled = data.circled_letters;
+  renderLetters();
+}
+
+async function forceCircle(letter) {
+  const res = await fetch("/api/circle-letter", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ letter }),
+  });
+  const data = await res.json();
+  state.circled = data.circled_letters;
+  renderLetters();
+  pulseLetter(letter);
+  toast(`✓ Letter ${letter} circled`);
+}
+
+// ---------- Lead resolution ----------
+function clearCenter() {
+  center().innerHTML = "";
+}
+
+function appendSeg(voice, text, extras = {}) {
+  const inner = center();
+  const div = document.createElement("div");
+  div.className = "seg " + voice;
+  if (extras.kind === "fallback") div.classList.add("fallback");
+  if (extras.kind === "artifact") div.classList.add("artifact");
+  div.textContent = text;
+  inner.appendChild(div);
+  inner.parentElement.scrollTop = inner.parentElement.scrollHeight;
+  return div;
+}
+
+function appendConfirmCard(question) {
+  const inner = center();
+  const card = document.createElement("div");
+  card.className = "confirm-card";
+  const q = document.createElement("p");
+  q.className = "question";
+  q.textContent = question;
+  card.appendChild(q);
+  const btns = document.createElement("div");
+  btns.className = "buttons";
+  const yes = document.createElement("button");
+  yes.className = "confirm-btn yes";
+  yes.textContent = "YES";
+  const no = document.createElement("button");
+  no.className = "confirm-btn no";
+  no.textContent = "NO";
+  btns.appendChild(yes);
+  btns.appendChild(no);
+  card.appendChild(btns);
+  inner.appendChild(card);
+  inner.parentElement.scrollTop = inner.parentElement.scrollHeight;
+  return new Promise((resolve) => {
+    yes.addEventListener("click", () => {
+      yes.disabled = true; no.disabled = true;
+      yes.style.opacity = "1"; no.style.opacity = "0.4";
+      resolve(true);
+    });
+    no.addEventListener("click", () => {
+      yes.disabled = true; no.disabled = true;
+      no.style.opacity = "1"; yes.style.opacity = "0.4";
+      resolve(false);
+    });
+  });
+}
+
+async function playAudio(text, voice) {
+  if (state.stopped) return;
+  state.skipRequested = false;
+  const myId = ++state.playbackId;
+  const aborted = () => state.stopped || state.skipRequested || state.playbackId !== myId;
+
+  let res, blob, url;
+  try {
+    res = await fetch("/api/tts", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text, voice }),
+    });
+    if (aborted()) return;
+    if (!res.ok) { console.error("TTS error", res.status); return; }
+    blob = await res.blob();
+    if (aborted()) return;
+    url = URL.createObjectURL(blob);
+  } catch (e) {
+    console.error("TTS exception", e);
+    return;
+  }
+
+  return new Promise((resolve) => {
+    if (aborted()) { URL.revokeObjectURL(url); resolve(); return; }
+
+    const audio = new Audio(url);
+    state.currentAudio = audio;
+    let resolved = false;
+    const cleanup = () => {
+      if (resolved) return;
+      resolved = true;
+      URL.revokeObjectURL(url);
+      if (state.currentAudio === audio) state.currentAudio = null;
+      resolve();
+    };
+    audio.onended = cleanup;
+    audio.onerror = cleanup;
+
+    audio.play().then(() => {
+      // If user toggled pause while we were loading, pause now (post-play).
+      if (state.paused && !resolved) {
+        try { audio.pause(); } catch (e) {}
+      }
+    }).catch(() => {
+      // play() rejects when interrupted by pause() (skip path) — that's expected.
+      cleanup();
+    });
+  });
+}
+
+function recordSection(location, sec) {
+  if (!state.visitedTexts[location]) {
+    state.visitedTexts[location] = { sections: [], skipped: [] };
+  }
+  const v = state.visitedTexts[location];
+  if (sec.section_id && v.sections.find(s => s.section_id === sec.section_id)) return;
+  v.sections.push(sec);
+}
+
+function recordSkipped(location, letter) {
+  if (!state.visitedTexts[location]) {
+    state.visitedTexts[location] = { sections: [], skipped: [] };
+  }
+  const v = state.visitedTexts[location];
+  if (letter && !v.skipped.includes(letter)) v.skipped.push(letter);
+}
+
+async function playSegments(segments, opts = {}) {
+  state.stopped = false;
+  const location = opts.location;
+  let i = 0;
+  while (i < segments.length) {
+    if (state.stopped) break;
+    const seg = segments[i];
+
+    if (seg.requires_confirmation) {
+      // Render dealer question text and play audio
+      if (!opts.suppressTextRender) appendSeg("dealer", seg.text);
+      await playAudio(seg.text, DEALER_VOICE);
+      if (state.stopped) break;
+
+      const answer = await appendConfirmCard(seg.text);
+
+      // Tell server about confirmation
+      const ctx = seg.confirmation_context || {};
+      const cres = await fetch("/api/confirm", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ context: ctx, answer }),
+      });
+      const cdata = await cres.json();
+      if (cdata.state) state.circled = cdata.state.circled_letters;
+
+      if (answer) {
+        // Clear skipped tracking for letters that are being unlocked now.
+        if (location && (ctx.type === "letter_check" || ctx.type === "has_letter")) {
+          const lettersPlayed = ctx.letters || (ctx.letter ? [ctx.letter] : []);
+          if (state.visitedTexts[location]) {
+            state.visitedTexts[location].skipped =
+              state.visitedTexts[location].skipped.filter(l => !lettersPlayed.includes(l));
+          }
+        }
+        if (ctx.type === "letter_check" && (cdata.letters_circled?.length || cdata.letter_circled)) {
+          const lettersCircled = cdata.letters_circled?.length
+            ? cdata.letters_circled
+            : [cdata.letter_circled];
+          renderLetters();
+          for (const l of lettersCircled) pulseLetter(l);
+          const phrase = formatLetters(lettersCircled);
+          const verb = lettersCircled.length === 1 ? "is" : "are";
+          const confirmText = `Got it, ${phrase} ${verb} now circled. Reading the section now.`;
+          appendSeg("dealer", confirmText);
+          await playAudio(confirmText, DEALER_VOICE);
+        } else if (ctx.type === "redirect") {
+          // Fall out of this segment loop and trigger redirect navigation.
+          state.stopped = true;
+          await sleep(120);
+          await resolveLead(cdata.target, true);
+          return;
+        } else {
+          const t = "Reading the section now.";
+          appendSeg("dealer", t);
+          await playAudio(t, DEALER_VOICE);
+        }
+        i += 1;
+        continue;
+      } else {
+        // Skip until next non-matching confirmation_group
+        const grp = seg.confirmation_group;
+        if (location && (ctx.type === "letter_check" || ctx.type === "has_letter")) {
+          const lettersToSkip = ctx.letters || (ctx.letter ? [ctx.letter] : []);
+          for (const l of lettersToSkip) recordSkipped(location, l);
+        }
+        const skipMsg = "Alright, skipping this section.";
+        appendSeg("dealer", skipMsg);
+        await playAudio(skipMsg, DEALER_VOICE);
+        let j = i + 1;
+        while (j < segments.length && segments[j].confirmation_group === grp) j++;
+        i = j;
+        continue;
+      }
+    }
+
+    // Non-confirmation segment: render + play
+    const isNarrator = seg.voice === NARRATOR_VOICE;
+    let kind = null;
+    if (seg.type === "fallback_text") kind = "fallback";
+    if (seg.type === "artifact_text") kind = "artifact";
+
+    if (!opts.suppressTextRender || (opts.suppressTextRender && i > 0)) {
+      appendSeg(seg.voice, seg.text, { kind });
+    }
+    if (isNarrator && location && seg.section_id) {
+      recordSection(location, { section_id: seg.section_id, text: seg.text, kind });
+      // Async fire-and-forget
+      fetch("/api/record-read", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          location, section_id: seg.section_id, text: seg.text, voice: seg.voice,
+        }),
+      }).catch(() => {});
+    }
+
+    if (seg.type === "circle_letter" && seg.letter) {
+      // Circle on server-side & UI (only matters for gated; unconditional already done server-side)
+      await fetch("/api/circle-letter", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ letter: seg.letter }),
+      }).then(r => r.json()).then(d => {
+        if (d.circled_letters) state.circled = d.circled_letters;
+      }).catch(() => {});
+      pulseLetter(seg.letter);
+      toast(`✓ Letter ${seg.letter} circled`);
+    }
+
+    await playAudio(seg.text, seg.voice);
+    i += 1;
+  }
+  state.currentAudio = null;
+  renderLetters();
+  renderHistory();
+}
+
+function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+function formatLetters(arr) {
+  if (!arr || !arr.length) return "";
+  if (arr.length === 1) return arr[0];
+  if (arr.length === 2) return `${arr[0]} and ${arr[1]}`;
+  return arr.slice(0, -1).join(", ") + ", and " + arr[arr.length - 1];
+}
+
+async function resolveLead(locationStr, isRedirect = false) {
+  if (!state.case) return;
+  stopAudio();
+  state.stopped = false;
+
+  const res = await fetch("/api/resolve-lead", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ location: locationStr, is_redirect: !!isRedirect }),
+  });
+  const data = await res.json();
+
+  $("statusLine").className = "status-line " + (data.found ? "found" : "notfound");
+  $("statusLine").textContent = data.found
+    ? `✓ Found — ${data.location_code || locationStr}`
+    : `✗ Not found — ${locationStr}`;
+
+  clearCenter();
+  if (data.found) {
+    const code = data.location_code;
+    const inner = center();
+    const h = document.createElement("h1");
+    h.className = "location-badge";
+    h.textContent = code;
+    inner.appendChild(h);
+    inner.appendChild(Object.assign(document.createElement("hr"), { className: "location-rule" }));
+
+    if (data.state) {
+      state.circled = data.state.circled_letters;
+      state.leads = data.state.leads_followed;
+      updateLeadCounter(data.state);
+    }
+    renderLetters();
+    renderHistory();
+
+    await playSegments(data.segments, { location: code });
+  } else {
+    appendSeg("dealer", data.segments[0].text);
+    playAudio(data.segments[0].text, DEALER_VOICE);
+  }
+}
+
+// ---------- History rendering ----------
+function updateLeadCounter(snapshot) {
+  const c = snapshot || { lead_count: 0, free_count: 0 };
+  $("leadCounter").innerHTML = `<strong>${c.lead_count || 0}</strong><span>leads followed (${c.free_count || 0} free)</span>`;
+}
+
+function renderHistory() {
+  const c = historyEl();
+  c.innerHTML = "";
+
+  const allAreas = state.areas.length ? state.areas : ["NW", "NE", "SE", "SW", "WC", "EC"];
+  // Group leads by area
+  const byArea = {};
+  for (const a of allAreas) byArea[a] = [];
+  for (const lead of state.leads) {
+    const a = lead.area || (lead.location.match(/[A-Z]+$/) || ["?"])[0];
+    if (!byArea[a]) byArea[a] = [];
+    byArea[a].push(lead);
+  }
+
+  // Sort each area's leads by number ascending
+  for (const a of Object.keys(byArea)) {
+    byArea[a].sort((x, y) => (x.number || 0) - (y.number || 0));
+  }
+
+  for (const area of allAreas) {
+    const leads = byArea[area] || [];
+    const group = document.createElement("div");
+    group.className = "area-group";
+
+    const header = document.createElement("div");
+    header.className = "area-header" + (leads.length === 0 ? " empty" : "");
+    header.innerHTML = `<span><span class="caret">▸</span> ${area} Area</span><span class="count">${leads.length} lead${leads.length === 1 ? "" : "s"}</span>`;
+    group.appendChild(header);
+
+    const ll = document.createElement("div");
+    ll.className = "area-leads";
+    if (leads.length > 0) {
+      for (const lead of leads) {
+        ll.appendChild(renderLeadCard(lead));
+      }
+      // Auto-open if it has leads
+      header.classList.add("open");
+      ll.classList.add("open");
+      header.addEventListener("click", () => {
+        header.classList.toggle("open");
+        ll.classList.toggle("open");
+      });
+    }
+    group.appendChild(ll);
+    c.appendChild(group);
+  }
+}
+
+function renderLeadCard(lead) {
+  const visited = state.visitedTexts[lead.location] || { sections: [], skipped: [] };
+  const skipped = visited.skipped || [];
+  const incomplete = skipped.length > 0
+    && skipped.some(letter => state.circled[letter]); // only if we now have it
+  const everSkipped = skipped.length > 0;
+
+  const card = document.createElement("div");
+  card.className = "lead-card" + (everSkipped ? " incomplete" : "");
+
+  const head = document.createElement("div");
+  head.className = "lead-head";
+  const warn = everSkipped ? '<span class="warn">⚠</span>' : "";
+  const free = lead.free ? ' <span style="font-size:10px; color:var(--muted); font-weight:400;">(free)</span>' : "";
+  head.innerHTML = `${warn} ${lead.location}${free}`;
+  card.appendChild(head);
+
+  // Preview line
+  const preview = document.createElement("div");
+  preview.className = "preview";
+  const firstNarr = visited.sections.find(s => !s.kind || s.kind === "fallback") || visited.sections[0];
+  preview.textContent = firstNarr ? firstNarr.text.slice(0, 90) + (firstNarr.text.length > 90 ? "…" : "") : "(no narration recorded)";
+  card.appendChild(preview);
+
+  // Body (expanded)
+  const body = document.createElement("div");
+  body.className = "body";
+  for (const sec of visited.sections) {
+    const p = document.createElement("p");
+    if (sec.kind === "artifact") {
+      p.style.fontFamily = "Courier New, monospace";
+      p.style.background = "#ede4cd";
+      p.style.padding = "8px 10px";
+      p.style.fontSize = "12px";
+    } else if (sec.kind === "fallback") {
+      p.style.fontStyle = "italic";
+      p.style.color = "#555";
+    }
+    p.textContent = sec.text;
+    body.appendChild(p);
+  }
+  for (const letter of skipped) {
+    const note = document.createElement("div");
+    note.className = "skipped-note";
+    if (state.circled[letter]) {
+      note.textContent = `Section skipped — letter ${letter} now available! Re-visit to unlock.`;
+    } else {
+      note.textContent = `Section skipped — requires letter ${letter}.`;
+    }
+    body.appendChild(note);
+  }
+  card.appendChild(body);
+
+  card.addEventListener("click", (e) => {
+    e.stopPropagation();
+    card.classList.toggle("open");
+  });
+
+  return card;
+}
+
+// ---------- Pause / Skip / Stop / Undo / Intro ----------
+function stopAudio() {
+  state.stopped = true;
+  state.paused = false;
+  state.skipRequested = false;
+  state.playbackId++;  // any in-flight fetches will see a stale id and abort
+  updatePauseBtn();
+  if (state.currentAudio) {
+    try { state.currentAudio.pause(); } catch (e) {}
+    state.currentAudio = null;
+  }
+}
+
+function togglePause() {
+  if (state.stopped) return;
+  state.paused = !state.paused;
+  // Apply to current audio if any. If between segments / mid-fetch,
+  // the flag still takes effect on the next audio (handled in playAudio).
+  if (state.currentAudio) {
+    if (state.paused) {
+      try { state.currentAudio.pause(); } catch (e) {}
+    } else {
+      try { state.currentAudio.play().catch(() => {}); } catch (e) {}
+    }
+  }
+  updatePauseBtn();
+}
+
+function updatePauseBtn() {
+  const btn = $("pauseBtn");
+  if (!btn) return;
+  if (state.paused) {
+    btn.textContent = "▶";
+    btn.classList.add("paused");
+    btn.title = "Resume";
+  } else {
+    btn.textContent = "⏸";
+    btn.classList.remove("paused");
+    btn.title = "Pause";
+  }
+}
+
+function skipSegment() {
+  if (state.stopped) return;
+  // Un-pause so the next segment plays normally
+  if (state.paused) {
+    state.paused = false;
+    updatePauseBtn();
+  }
+  // Mark skip — also catches the case where we're mid-fetch (no audio yet)
+  state.skipRequested = true;
+  if (state.currentAudio) {
+    const a = state.currentAudio;
+    state.currentAudio = null;
+    try { a.pause(); } catch (e) {}
+    // Resolve the awaiting promise so playSegments advances
+    if (typeof a.onended === "function") {
+      try { a.onended(); } catch (e) {}
+    }
+  }
+}
+
+async function undoLast() {
+  const res = await fetch("/api/undo-last-lead", { method: "POST" });
+  const data = await res.json();
+  if (data.removed) {
+    delete state.visitedTexts[data.removed.location];
+    state.leads = data.state.leads_followed;
+    updateLeadCounter(data.state);
+    renderHistory();
+    toast(`Undid: ${data.removed.location}`);
+  }
+}
+
+// ---------- Wiring ----------
+$("casePicker").addEventListener("change", (e) => {
+  if (e.target.value) loadCase(e.target.value);
+});
+
+$("navArea").addEventListener("change", (e) => {
+  populateNumbersForArea(e.target.value);
+});
+
+$("goBtn").addEventListener("click", () => {
+  const area = $("navArea").value;
+  const num = $("navNumber").value;
+  if (!num) {
+    $("statusLine").className = "status-line notfound";
+    $("statusLine").textContent = "Pick a number.";
+    return;
+  }
+  resolveLead(`${num} ${area}`);
+});
+
+$("stopBtn").addEventListener("click", () => {
+  stopAudio();
+  toast("Audio stopped");
+});
+
+$("pauseBtn").addEventListener("click", togglePause);
+
+$("skipBtn").addEventListener("click", () => {
+  skipSegment();
+});
+
+// Keyboard: space = pause/resume, → = skip
+document.addEventListener("keydown", (e) => {
+  // Don't hijack typing in selects/inputs
+  const tag = (e.target && e.target.tagName) || "";
+  if (tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA") return;
+  if (e.key === " ") {
+    e.preventDefault();
+    togglePause();
+  } else if (e.key === "ArrowRight") {
+    e.preventDefault();
+    skipSegment();
+  }
+});
+
+$("undoBtn").addEventListener("click", undoLast);
+
+$("introBtn").addEventListener("click", () => {
+  if (state.case && state.case.introduction) {
+    showIntroduction(state.case.introduction);
+  }
+});
+
+// Init
+loadCaseList();
+populateAreas();
+renderLetters();
+renderHistory();
+$("introBtn").disabled = true;
+
+</script>
+</body>
+</html>

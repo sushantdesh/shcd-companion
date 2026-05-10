@@ -1,0 +1,13 @@
+.env
+__pycache__/
+*.pyc
+.venv/
+venv/
+.DS_Store
+
+# Local Claude Code settings
+.claude/
+
+# Copyrighted material — bring your own legally-owned game content.
+cases/
+rulebook.txt
